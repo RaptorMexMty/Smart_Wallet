@@ -50,7 +50,8 @@ service cloud.firestore {
 
     // --- Global Configuration & Modules ---
     match /config/{document=**} {
-      allow read, write: if isAdmin();
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
     
     // --- Categories Collection ---
