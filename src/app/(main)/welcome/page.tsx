@@ -22,7 +22,7 @@ export default function WelcomePage() {
       <PageHeader title={`¡Hola, ${userProfile?.nombre || userProfile?.email}!`} />
       <Card>
         <CardHeader>
-          <CardTitle>Te damos la bienvenida a Smart Wallet</CardTitle>
+          <CardTitle>Te damos la bienvenida a Smart Wallet (Prueba de GitHub Exitosa) 🚀</CardTitle>
           <CardDescription>
             Tu asistente financiero inteligente está listo para ayudarte.
           </CardDescription>
