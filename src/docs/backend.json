@@ -1,0 +1,506 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user profile in the application.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The unique identifier for the user, matching the Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "rol": {
+          "type": "string",
+          "description": "The role of the user within the application.",
+          "enum": ["administrador", "user", "colaborador"]
+        },
+        "esAdminPrincipal": {
+          "type": "boolean",
+          "description": "Indicates if this user is the primary administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user profile was created.",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the admin who created this user."
+        },
+        "status": {
+            "type": "string",
+            "enum": ["activo", "inactivo", "eliminado"]
+        },
+        "permisos": {
+          "type": "object",
+          "properties": {
+            "verBienvenida": { "type": "boolean" },
+            "verPanel": { "type": "boolean" },
+            "verCuentas": { "type": "boolean" },
+            "readAccountsForRecords": { "type": "boolean" },
+            "verNegocios": { "type": "boolean" },
+            "verGrupos": { "type": "boolean" },
+            "registrarGastos": { "type": "boolean" },
+            "verRegistros": { "type": "boolean" },
+            "administrarUsuarios": { "type": "boolean" },
+            "configuracion": { "type": "boolean" },
+            "crearGrupos": { "type": "boolean" },
+            "verAnalisis": { "type": "boolean" }
+          },
+          "required": [
+            "verBienvenida",
+            "verPanel",
+            "verCuentas",
+            "verNegocios",
+            "verGrupos",
+            "registrarGastos",
+            "verRegistros",
+            "administrarUsuarios",
+            "configuracion",
+            "crearGrupos",
+            "verAnalisis"
+          ]
+        },
+        "avatar": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to the user's profile picture."
+        }
+      },
+      "required": ["uid", "email", "displayName", "rol", "createdAt", "status", "permisos"]
+    },
+    "UserAccount": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserAccount",
+      "type": "object",
+      "description": "Represents a shared financial account for the application, including bank accounts, credit cards, and cash.",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the UserAccount entity." },
+        "name": { "type": "string", "description": "The name of the account (e.g., 'BBVA Nómina', 'AMEX Gold')." },
+        "balance": { "type": "number", "description": "The current balance. Positive for assets, negative for debts." },
+        "type": { "type": "string", "enum": ["bancaria", "efectivo", "cartera", "deuda", "inversion", "ahorro", "otro", "externa"], "description": "Type of account. 'deuda' is used for credit cards." },
+        "color": { "type": "string", "description": "The color associated with the account card." },
+        "icon": { "type": "string", "description": "Lucide icon name for the account." },
+        "status": { "type": "string", "enum": ["active", "inactive"], "description": "The status of the account." },
+        "createdBy": { "type": "string", "description": "UID of the admin who created this account." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "bank": { "type": "string", "description": "The bank or institution (especially for 'deuda' or 'bancaria')." },
+        "lastFourDigits": { "type": "string", "description": "Last four digits of the credit card number (for 'deuda' type)." },
+        "expiration": { "type": "string", "description": "Expiration date (MM/YY) (for 'deuda' type)." },
+        "limit": { "type": "number", "description": "Credit limit (for 'deuda' type)." },
+        "cutDay": { "type": "number", "description": "Cut-off day of the month (1-31) (for 'deuda' type)." },
+        "paymentDay": { "type": "number", "description": "Payment due day of the month (1-31) (for 'deuda' type)." },
+        "colorGradient": { "type": "string", "description": "CSS linear gradient for styling credit card." }
+      },
+      "required": ["id", "name", "balance", "type", "color", "icon", "status", "createdBy", "createdAt"]
+    },
+    "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Transaction",
+      "type": "object",
+      "description": "Represents a single financial movement or transaction, serving as the central source of truth for all financial activities.",
+      "properties": {
+        "id": { "type": "string" },
+        "folio": { "type": "string", "description": "A unique, human-readable identifier for the transaction (e.g., TRN-YYYYMMDD-XXXX)." },
+        "userId": { "type": "string" },
+        "tipoMovimiento": { "type": "string", "enum": ["ingreso", "gasto"] },
+        "fuenteTipo": { "type": "string", "enum": ["personal", "negocio"] },
+        "negocioId": { "type": "string" },
+        "negocioNombre": { "type": "string" },
+        "tipoOrigenDestino": { "type": "string", "enum": ["cuenta"] },
+        "cuentaId": { "type": "string" },
+        "descripcion": { "type": "string" },
+        "emisorReceptor": { "type": "string" },
+        "categoriaId": { "type": "string" },
+        "categoriaNombre": { "type": "string" },
+        "monto": { "type": "number" },
+        "fecha": { "type": "string", "format": "date-time" },
+        "facturado": { "type": "boolean" },
+        "invoiceNumber": { "type": "string", "description": "The official number of the invoice." },
+        "invoiceUrl": { "type": "string", "format": "uri" },
+        "recurrente": { "type": "boolean" },
+        "saldoAnterior": { "type": "number" },
+        "saldoPosterior": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["contado", "meses"], "description": "Payment method for credit card expenses." },
+        "installments": { "type": "number", "description": "Number of installments if paymentMethod is 'meses'." },
+        "paidInstallments": { "type": "number", "description": "Number of installments already paid." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "folio", "userId", "tipoMovimiento", "fuenteTipo", "tipoOrigenDestino", "cuentaId",
+        "descripcion", "emisorReceptor", "categoriaId", "categoriaNombre", "monto",
+        "fecha", "facturado", "recurrente", "saldoAnterior", "saldoPosterior", "createdAt"
+      ]
+    },
+    "Business": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Business",
+        "type": "object",
+        "description": "Represents a business owned by a user.",
+        "properties": {
+          "id": { "type": "string" },
+          "userId": { "type": "string", "description": "UID of the admin who created this business." },
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "description": { "type": "string" },
+          "icon": { "type": "string" },
+          "color": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "inactive"] },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "userId", "name", "type", "icon", "color", "status", "createdAt"]
+    },
+    "FixedAsset": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FixedAsset",
+      "type": "object",
+      "description": "Represents a fixed asset associated with a business.",
+      "properties": {
+        "id": { "type": "string" },
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "name": { "type": "string", "description": "e.g., 'Torno CNC', 'Camioneta NP300'" },
+        "category": { "type": "string", "enum": ["vehiculo", "maquinaria", "herramienta", "mobiliario", "equipo", "otro"] },
+        "acquisitionDate": { "type": "string", "format": "date-time" },
+        "acquisitionCost": { "type": "number" },
+        "status": { "type": "string", "enum": ["activo", "vendido"] },
+        "saleDate": { "type": "string", "format": "date-time" },
+        "saleAmount": { "type": "number" },
+        "createdBy": { "type": "string", "description": "UID of the user who registered the asset." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "businessName", "name", "category", "acquisitionDate", "acquisitionCost", "status", "createdBy", "createdAt"]
+    },
+    "DailyCut": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DailyCut",
+      "type": "object",
+      "description": "Represents the status of a daily financial closing for a specific business.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string", "description": "The UID of the user who owns this cut record." },
+        "businessName": { "type": "string", "enum": ["Smart Taller", "Smart Flotilla", "Auto Refacciones Monterrey"]},
+        "date": { "type": "string", "format": "date", "description": "The date of the cut in YYYY-MM-DD format." },
+        "status": { "type": "string", "enum": ["pending", "completed", "verified"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "businessName", "date", "status", "createdAt", "updatedAt"]
+    },
+    "Group": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Group",
+      "type": "object",
+      "description": "Represents a group for sharing expenses.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "members": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "userId": { "type": "string" },
+                    "name": { "type": "string" },
+                    "role": { "type": "string", "enum": ["owner", "admin", "member"] },
+                    "avatar": { "type": "string", "format": "uri" }
+                },
+                "required": ["userId", "name", "role"]
+            }
+        },
+        "memberIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A flat list of member UIDs for easy querying."
+        },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "balances": { "type": "object" }
+      },
+      "required": ["id", "name", "members", "memberIds", "createdBy", "createdAt", "status", "balances"]
+    },
+    "SharedExpense": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SharedExpense",
+      "type": "object",
+      "description": "Represents a shared expense within a group.",
+      "properties": {
+        "id": { "type": "string" },
+        "groupId": { "type": "string" },
+        "description": { "type": "string" },
+        "receptor": { "type": "string" },
+        "amountTotal": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "payerId": { "type": "string" },
+        "payerName": { "type": "string" },
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "splitMethod": { "type": "string", "enum": ["equal", "exact", "percentage"] },
+        "splits": { "type": "array", "items": { "type": "object" } },
+        "accountSource": { "type": "string", "enum": ["personal", "business"] },
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "category": { "type": "string" },
+        "receiptImageUrl": { "type": "string" },
+        "linkedTransactionId": { "type": "string", "description": "The ID of the associated transaction record if a personal account was used." },
+        "isInvoiced": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "settled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "groupId", "description", "receptor", "amountTotal", "date", "payerId", "payerName", "participants", "splitMethod", "splits", "accountSource", "category", "isInvoiced", "status", "createdAt", "updatedAt"]
+    },
+    "Settlement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Settlement",
+      "type": "object",
+      "description": "Represents a debt settlement between two users in a group.",
+      "properties": {
+        "id": { "type": "string" },
+        "groupId": { "type": "string" },
+        "fromUserId": { "type": "string" },
+        "toUserId": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "groupId", "fromUserId", "toUserId", "amount", "date", "createdAt"]
+    },
+    "SystemConfig": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "SystemConfig",
+        "type": "object",
+        "description": "Stores global system configuration settings.",
+        "properties": {
+            "setupCompleto": {
+                "type": "boolean",
+                "description": "Flag to indicate if the initial administrator has been set up."
+            },
+            "adminPrincipalUid": { "type": "string"},
+            "createdAt": { "type": "string", "format": "date-time"}
+        },
+        "required": ["setupCompleto", "adminPrincipalUid", "createdAt"]
+    },
+    "UserGroup": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserGroup",
+      "description": "An index document linking a user to a group they are a member of.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner", "admin", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "name", "role", "joinedAt"]
+    },
+    "UserBusinessPreferences": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserBusinessPreferences",
+      "type": "object",
+      "description": "Stores user preferences for which businesses are visible in UI components.",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user these preferences belong to."
+        },
+        "visibleDailyCutBusinesses": {
+          "type": "array",
+          "description": "An array of business names that the user wants to see for daily cuts.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "visibleDailyCutBusinesses", "updatedAt"]
+    },
+    "Modulo": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Modulo",
+      "description": "Represents a navigation module in the application.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nombre": { "type": "string" },
+        "ruta": { "type": "string" },
+        "icono": { "type": "string" },
+        "orden": { "type": "number" },
+        "activo": { "type": "boolean" },
+        "visibleEnMenu": { "type": "boolean" },
+        "soloAdmin": { "type": "boolean" },
+        "descripcion": { "type": "string" }
+      },
+      "required": ["id", "nombre", "ruta", "icono", "orden", "activo", "visibleEnMenu", "soloAdmin", "descripcion"]
+    },
+     "Category": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Category",
+      "description": "Represents a user-defined category for transactions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "icon": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "icon", "createdBy", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores public profile information for each user, including their role."
+        }
+      },
+      {
+        "path": "/accounts/{accountId}",
+        "definition": {
+          "entityName": "UserAccount",
+          "schema": {
+            "$ref": "#/backend/entities/UserAccount"
+          },
+          "description": "Stores shared financial accounts for the application."
+        }
+      },
+      {
+        "path": "/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Stores all financial transactions for all users. Access is controlled by security rules."
+        }
+      },
+      {
+        "path": "/businesses/{businessId}",
+        "definition": {
+          "entityName": "Business",
+          "schema": {
+            "$ref": "#/backend/entities/Business"
+          },
+          "description": "Stores business information for a specific user."
+        }
+      },
+      {
+        "path": "/dailyCuts/{cutId}",
+        "definition": {
+          "entityName": "DailyCut",
+          "schema": {
+            "$ref": "#/backend/entities/DailyCut"
+          },
+          "description": "Stores the status of daily financial closings for businesses."
+        }
+      },
+      {
+        "path": "/fixedAssets/{assetId}",
+        "definition": {
+          "entityName": "FixedAsset",
+          "schema": {
+            "$ref": "#/backend/entities/FixedAsset"
+          },
+          "description": "Stores fixed assets associated with businesses."
+        }
+      },
+      {
+        "path": "/groups/{groupId}",
+        "definition": {
+          "entityName": "Group",
+          "schema": {
+            "$ref": "#/backend/entities/Group"
+          },
+          "description": "Stores information about a shared expense group."
+        }
+      },
+      {
+        "path": "/groups/{groupId}/expenses/{expenseId}",
+        "definition": {
+          "entityName": "SharedExpense",
+          "schema": {
+            "$ref": "#/backend/entities/SharedExpense"
+          },
+          "description": "Stores shared expenses for a group."
+        }
+      },
+      {
+        "path": "/groups/{groupId}/settlements/{settlementId}",
+        "definition": {
+          "entityName": "Settlement",
+          "schema": {
+            "$ref": "#/backend/entities/Settlement"
+          },
+          "description": "Stores debt settlements within a group."
+        }
+      },
+       {
+        "path": "/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Stores user-defined transaction categories."
+        }
+      },
+      {
+        "path": "/config/sistema",
+        "definition": {
+            "entityName": "SystemConfig",
+            "schema": { "$ref": "#/backend/entities/SystemConfig" },
+            "description": "Stores global system-wide configuration flags, like whether the initial admin is configured."
+        }
+      },
+      {
+        "path": "/config/sistema/modulos/{moduloId}",
+        "definition": {
+          "entityName": "Modulo",
+          "schema": {
+            "$ref": "#/backend/entities/Modulo"
+          },
+          "description": "Defines a navigation module in the application."
+        }
+      },
+      {
+        "path": "/userBusinessPreferences/{userId}",
+        "definition": {
+          "entityName": "UserBusinessPreferences",
+          "schema": {
+            "$ref": "#/backend/entities/UserBusinessPreferences"
+          },
+          "description": "Stores user-specific preferences for business visibility. The document ID should be the user's UID."
+        }
+      }
+    ]
+  }
+}

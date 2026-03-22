@@ -1,0 +1,144 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Checks if the requesting user is an administrator.
+    function isAdmin() {
+      return isSignedIn() 
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.rol == "administrador";
+    }
+    
+    // Checks if the user is the owner of the document (works for 'userId' or 'createdBy' fields).
+    function isOwner(docData) {
+      return isUser(docData.userId) || isUser(docData.createdBy);
+    }
+    
+    // Checks if 'sharedWith' field exists. Must be checked before isSharedWith().
+    function hasSharedWith(docData) {
+        return 'sharedWith' in docData;
+    }
+
+    // Checks if the user's UID is in the 'sharedWith' array.
+    function isSharedWith(docData) {
+      // This check is safe because we first verify the field exists.
+      return request.auth.uid in docData.sharedWith;
+    }
+
+    // --- Daily Cuts Collection ---
+    match /dailyCuts/{cutId} {
+      allow read: if request.auth.uid == resource.data.userId;
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow update, delete: if get(/databases/$(database)/documents/dailyCuts/$(cutId)).data.userId == request.auth.uid;
+    }
+    
+    // --- User Preferences for Business Visibility ---
+    match /userBusinessPreferences/{userId} {
+      allow read, write: if isUser(userId);
+    }
+
+    // --- Global Configuration & Modules ---
+    match /config/{document=**} {
+      allow read, write: if isAdmin();
+    }
+    
+    // --- Categories Collection ---
+    match /categories/{categoryId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn();
+        allow update, delete: if isAdmin() || isOwner(resource.data);
+    }
+
+
+    // --- User Profiles ---
+    match /users/{userId} {
+      // Users can read their own profile. Admins can read any profile.
+      allow read: if isUser(userId) || isAdmin();
+      
+      // Users can update their own profile, but cannot change their role to admin.
+      // Admins can update any profile, including roles.
+      allow update: if (isUser(userId) && (!('rol' in request.resource.data) || request.resource.data.rol != 'administrador')) || isAdmin();
+      
+      // A user can create their own profile, or an admin can create any profile.
+      allow create: if isUser(userId) || isAdmin();
+      
+      // Only admins can delete users.
+      allow delete: if isAdmin();
+    }
+    
+
+    // --- Accounts Collection (Personal Finances) ---
+    match /accounts/{accountId} {
+      // Allow read if admin, owner, or shared with.
+      allow read: if isAdmin() || isOwner(resource.data) || (hasSharedWith(resource.data) && isSharedWith(resource.data));
+      
+      // Allow create only if the creator is the authenticated user.
+      allow create: if isUser(request.resource.data.createdBy);
+
+      // Allow update/delete only if user is owner or admin.
+      // A shared user cannot modify or delete the account.
+      allow update, delete: if isAdmin() || isOwner(resource.data);
+    }
+    
+    
+    // --- Transactions Collection (Personal Finances) ---
+    match /transactions/{transactionId} {
+       // Allow read if user is admin, owner, or has been explicitly shared access.
+      allow read: if isAdmin() || isOwner(resource.data) || (hasSharedWith(resource.data) && isSharedWith(resource.data));
+
+      // Allow create only if the transaction's userId is the authenticated user.
+      allow create: if isUser(request.resource.data.userId);
+
+      // Allow update/delete only if user is owner or admin.
+      allow update, delete: if isAdmin() || isOwner(resource.data);
+    }
+
+    
+    // --- Businesses & Subcollections (Admin/Delegated Feature) ---
+    match /businesses/{businessId} {
+      // Read access for admins, owners, and shared users.
+      allow read: if isAdmin() || isOwner(resource.data) || (hasSharedWith(resource.data) && isSharedWith(resource.data));
+      
+      // Create is allowed by the owner.
+      allow create: if isUser(request.resource.data.userId);
+
+      // Update and delete are allowed by owner or admin. This allows admins to share.
+      allow update, delete: if isAdmin() || isOwner(resource.data);
+    }
+    
+    // --- Fixed Assets Collection ---
+    match /fixedAssets/{assetId} {
+        // Any authenticated user can read the assets.
+        allow read: if isSignedIn();
+        // Only admins can create, update, or delete assets.
+        allow write: if isAdmin();
+    }
+
+
+    // --- Groups & Subcollections (Shared Expenses) ---
+    match /groups/{groupId} {
+      // Access is granted if the user is an admin or their UID is in the group's memberIds list.
+      allow read, update, delete: if isAdmin() || (isSignedIn() && request.auth.uid in resource.data.memberIds);
+      
+      // Any signed-in user can create a group (the creator is automatically added to memberIds).
+      allow create: if isSignedIn();
+
+      // Secure subcollections (expenses, settlements) with the same group logic.
+      match /{subcollection}/{docId} {
+        allow read, write: if isAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/groups/$(groupId)) 
+                          && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberIds);
+      }
+    }
+  }
+}
